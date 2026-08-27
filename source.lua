@@ -1,5 +1,6 @@
 --[[
-    HUSHED V1 - SOURCE (FIXED DRAGGING & AESTHETICS)
+    HUSHED V1 - SOURCE
+    FIXED: Dragging, Hovering, CreateLabel Method, Square Look
 ]]
 
 local Hushed = {}
@@ -26,10 +27,10 @@ end
 
 local function AddHover(element, normal, hover)
     element.MouseEnter:Connect(function()
-        TweenService:Create(element, TweenInfo.new(0.15), {BackgroundColor3 = hover}):Play()
+        TweenService:Create(element, TweenInfo.new(0.1), {BackgroundColor3 = hover}):Play()
     end)
     element.MouseLeave:Connect(function()
-        TweenService:Create(element, TweenInfo.new(0.15), {BackgroundColor3 = normal}):Play()
+        TweenService:Create(element, TweenInfo.new(0.1), {BackgroundColor3 = normal}):Play()
     end)
 end
 
@@ -52,7 +53,6 @@ function Hushed:CreateWindow(Config)
     Topbar.Size = UDim2.new(1, 0, 0, 35)
     Topbar.BackgroundColor3 = Hushed.Theme.Topbar
     Topbar.BorderSizePixel = 0
-    Topbar.Active = true
     
     local TopbarStroke = Instance.new("UIStroke", Topbar)
     TopbarStroke.Color = Hushed.Theme.Stroke
@@ -68,35 +68,26 @@ function Hushed:CreateWindow(Config)
     Title.TextSize = 12
     Title.TextXAlignment = Enum.TextXAlignment.Left
 
-    -- [[ BULLETPROOF DRAGGING LOGIC ]]
-    local dragging = false
-    local dragStart, startPos
-
+    local dragging, dragInput, dragStart, startPos
     Topbar.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
             dragStart = input.Position
             startPos = Main.Position
-
-            local disconnect
-            disconnect = input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then
-                    dragging = false
-                    disconnect:Disconnect()
-                end
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
             end)
         end
     end)
-
+    Topbar.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
     UIS.InputChanged:Connect(function(input)
-        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        if input == dragInput and dragging then
             local delta = input.Position - dragStart
-            Main.Position = UDim2.new(
-                startPos.X.Scale,
-                startPos.X.Offset + delta.X,
-                startPos.Y.Scale,
-                startPos.Y.Offset + delta.Y
-            )
+            Main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
         end
     end)
 
@@ -118,124 +109,136 @@ function Hushed:CreateWindow(Config)
     Container.Size = UDim2.new(1, -140, 1, -35)
     Container.BackgroundTransparency = 1
 
-    return {
-        CreateTab = function(self, tabName)
-            local Page = Instance.new("ScrollingFrame", Container)
-            Page.Size = UDim2.new(1, 0, 1, 0)
-            Page.BackgroundTransparency = 1
-            Page.BorderSizePixel = 0
-            Page.ScrollBarThickness = 0
-            Page.Visible = false
-            
-            local PageLayout = Instance.new("UIListLayout", Page)
-            PageLayout.Padding = UDim.new(0, 8)
-            PageLayout.SortOrder = Enum.SortOrder.LayoutOrder
-            
-            local PagePadding = Instance.new("UIPadding", Page)
-            PagePadding.PaddingTop = UDim.new(0, 12)
-            PagePadding.PaddingLeft = UDim.new(0, 12)
-            PagePadding.PaddingRight = UDim.new(0, 12)
+    local Window = {}
 
-            local TabBtn = Instance.new("TextButton", Sidebar)
-            TabBtn.Size = UDim2.new(1, 0, 0, 35)
-            TabBtn.BackgroundColor3 = Hushed.Theme.Sidebar
-            TabBtn.BorderSizePixel = 0
-            TabBtn.Text = "   " .. tabName
-            TabBtn.TextColor3 = Hushed.Theme.TextDim
-            TabBtn.Font = Enum.Font.GothamMedium
-            TabBtn.TextSize = 12
-            TabBtn.TextXAlignment = Enum.TextXAlignment.Left
+    function Window:CreateTab(tabName)
+        local Page = Instance.new("ScrollingFrame", Container)
+        Page.Size = UDim2.new(1, 0, 1, 0)
+        Page.BackgroundTransparency = 1
+        Page.BorderSizePixel = 0
+        Page.ScrollBarThickness = 0
+        Page.Visible = false
+        
+        local PageLayout = Instance.new("UIListLayout", Page)
+        PageLayout.Padding = UDim.new(0, 8)
+        PageLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        
+        local PagePadding = Instance.new("UIPadding", Page)
+        PagePadding.PaddingTop = UDim.new(0, 12)
+        PagePadding.PaddingLeft = UDim.new(0, 12)
+        PagePadding.PaddingRight = UDim.new(0, 12)
 
-            local Indicator = Instance.new("Frame", TabBtn)
-            Indicator.Size = UDim2.new(0, 2, 1, 0)
-            Indicator.BackgroundColor3 = Hushed.Theme.Accent
-            Indicator.BorderSizePixel = 0
-            Indicator.BackgroundTransparency = 1
+        local TabBtn = Instance.new("TextButton", Sidebar)
+        TabBtn.Size = UDim2.new(1, 0, 0, 35)
+        TabBtn.BackgroundColor3 = Hushed.Theme.Sidebar
+        TabBtn.BorderSizePixel = 0
+        TabBtn.Text = "   " .. tabName
+        TabBtn.TextColor3 = Hushed.Theme.TextDim
+        TabBtn.Font = Enum.Font.GothamMedium
+        TabBtn.TextSize = 12
+        TabBtn.TextXAlignment = Enum.TextXAlignment.Left
 
-            AddHover(TabBtn, Hushed.Theme.Sidebar, Hushed.Theme.Element)
+        local Indicator = Instance.new("Frame", TabBtn)
+        Indicator.Name = "Indicator"
+        Indicator.Size = UDim2.new(0, 2, 1, 0)
+        Indicator.BackgroundColor3 = Hushed.Theme.Accent
+        Indicator.BorderSizePixel = 0
+        Indicator.BackgroundTransparency = 1
 
-            TabBtn.MouseButton1Click:Connect(function()
-                for _, p in pairs(Container:GetChildren()) do p.Visible = false end
-                for _, b in pairs(Sidebar:GetChildren()) do 
-                    if b:IsA("TextButton") then 
-                        b.TextColor3 = Hushed.Theme.TextDim 
-                        b.Frame.BackgroundTransparency = 1
-                    end 
-                end
-                Page.Visible = true
-                TabBtn.TextColor3 = Hushed.Theme.TextPrimary
-                Indicator.BackgroundTransparency = 0
-            end)
+        AddHover(TabBtn, Hushed.Theme.Sidebar, Hushed.Theme.Element)
 
-            if #Sidebar:GetChildren() == 2 then 
-                Page.Visible = true
-                TabBtn.TextColor3 = Hushed.Theme.TextPrimary
-                Indicator.BackgroundTransparency = 0
+        TabBtn.MouseButton1Click:Connect(function()
+            for _, p in pairs(Container:GetChildren()) do p.Visible = false end
+            for _, b in pairs(Sidebar:GetChildren()) do 
+                if b:IsA("TextButton") then 
+                    b.TextColor3 = Hushed.Theme.TextDim 
+                    b.Indicator.BackgroundTransparency = 1
+                end 
             end
+            Page.Visible = true
+            TabBtn.TextColor3 = Hushed.Theme.TextPrimary
+            Indicator.BackgroundTransparency = 0
+        end)
 
-            return {
-                CreateButton = function(self, conf)
-                    local btn = Instance.new("TextButton", Page)
-                    btn.Size = UDim2.new(1, 0, 0, 34)
-                    btn.BackgroundColor3 = Hushed.Theme.Element
-                    btn.Text = "  " .. conf.Name
-                    btn.TextColor3 = Hushed.Theme.TextPrimary
-                    btn.Font = Enum.Font.Gotham
-                    btn.TextSize = 12
-                    btn.TextXAlignment = Enum.TextXAlignment.Left
-                    
-                    local btnStroke = Instance.new("UIStroke", btn)
-                    btnStroke.Color = Hushed.Theme.Stroke
-                    
-                    local btnPadding = Instance.new("UIPadding", btn)
-                    btnPadding.PaddingLeft = UDim.new(0, 10)
-
-                    AddHover(btn, Hushed.Theme.Element, Hushed.Theme.ElementHover)
-                    btn.MouseButton1Click:Connect(conf.Callback)
-                end,
-
-                CreateInput = function(self, conf)
-                    local frame = Instance.new("Frame", Page)
-                    frame.Size = UDim2.new(1, 0, 0, 34)
-                    frame.BackgroundColor3 = Hushed.Theme.Element
-                    
-                    local fStroke = Instance.new("UIStroke", frame)
-                    fStroke.Color = Hushed.Theme.Stroke
-
-                    local box = Instance.new("TextBox", frame)
-                    box.Size = UDim2.new(1, 0, 1, 0)
-                    box.BackgroundTransparency = 1
-                    box.PlaceholderText = conf.PlaceholderText
-                    box.Text = ""
-                    box.TextColor3 = Hushed.Theme.TextPrimary
-                    box.PlaceholderColor3 = Hushed.Theme.TextDim
-                    box.Font = Enum.Font.Gotham
-                    box.TextSize = 12
-                    box.TextXAlignment = Enum.TextXAlignment.Left
-                    
-                    local boxPadding = Instance.new("UIPadding", box)
-                    boxPadding.PaddingLeft = UDim.new(0, 15)
-
-                    AddHover(frame, Hushed.Theme.Element, Hushed.Theme.ElementHover)
-
-                    box.FocusLost:Connect(function(e)
-                        if e then conf.Callback(box.Text) end
-                    end)
-                end,
-
-                CreateLabel = function(self, text)
-                    local lbl = Instance.new("TextLabel", Page)
-                    lbl.Size = UDim2.new(1, 0, 0, 20)
-                    lbl.BackgroundTransparency = 1
-                    lbl.Text = text
-                    lbl.TextColor3 = Hushed.Theme.TextDim
-                    lbl.Font = Enum.Font.Gotham
-                    lbl.TextSize = 11
-                    lbl.TextXAlignment = Enum.TextXAlignment.Left
-                end
-            }
+        if #Sidebar:GetChildren() == 2 then 
+            Page.Visible = true
+            TabBtn.TextColor3 = Hushed.Theme.TextPrimary
+            Indicator.BackgroundTransparency = 0
         end
-    }
+
+        local Tab = {}
+
+        function Tab:CreateButton(conf)
+            local btn = Instance.new("TextButton", Page)
+            btn.Size = UDim2.new(1, 0, 0, 34)
+            btn.BackgroundColor3 = Hushed.Theme.Element
+            btn.Text = "  " .. conf.Name
+            btn.TextColor3 = Hushed.Theme.TextPrimary
+            btn.Font = Enum.Font.Gotham
+            btn.TextSize = 12
+            btn.TextXAlignment = Enum.TextXAlignment.Left
+            
+            local btnStroke = Instance.new("UIStroke", btn)
+            btnStroke.Color = Hushed.Theme.Stroke
+            
+            local btnPadding = Instance.new("UIPadding", btn)
+            btnPadding.PaddingLeft = UDim.new(0, 10)
+
+            AddHover(btn, Hushed.Theme.Element, Hushed.Theme.ElementHover)
+            btn.MouseButton1Click:Connect(conf.Callback)
+        end
+
+        function Tab:CreateInput(conf)
+            local frame = Instance.new("Frame", Page)
+            frame.Size = UDim2.new(1, 0, 0, 34)
+            frame.BackgroundColor3 = Hushed.Theme.Element
+            
+            local fStroke = Instance.new("UIStroke", frame)
+            fStroke.Color = Hushed.Theme.Stroke
+
+            local box = Instance.new("TextBox", frame)
+            box.Size = UDim2.new(1, 0, 1, 0)
+            box.BackgroundTransparency = 1
+            box.PlaceholderText = conf.PlaceholderText
+            box.Text = ""
+            box.TextColor3 = Hushed.Theme.TextPrimary
+            box.PlaceholderColor3 = Hushed.Theme.TextDim
+            box.Font = Enum.Font.Gotham
+            box.TextSize = 12
+            box.TextXAlignment = Enum.TextXAlignment.Left
+            
+            local boxPadding = Instance.new("UIPadding", box)
+            boxPadding.PaddingLeft = UDim.new(0, 15)
+
+            AddHover(frame, Hushed.Theme.Element, Hushed.Theme.ElementHover)
+
+            box.FocusLost:Connect(function(e)
+                if e then conf.Callback(box.Text) end
+            end)
+        end
+
+        function Tab:CreateLabel(text)
+            local lbl = Instance.new("TextLabel", Page)
+            lbl.Size = UDim2.new(1, 0, 0, 20)
+            lbl.BackgroundTransparency = 1
+            lbl.Text = text
+            lbl.TextColor3 = Hushed.Theme.TextDim
+            lbl.Font = Enum.Font.Gotham
+            lbl.TextSize = 11
+            lbl.TextXAlignment = Enum.TextXAlignment.Left
+            return lbl
+        end
+
+        return Tab
+    end
+
+    UIS.InputBegan:Connect(function(input, g)
+        if not g and input.KeyCode == (Config.Keybind or Enum.KeyCode.RightShift) then
+            HushedGui.Enabled = not HushedGui.Enabled
+        end
+    end)
+
+    return Window
 end
 
 return Hushed
