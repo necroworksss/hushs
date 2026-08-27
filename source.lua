@@ -5,29 +5,26 @@
 
 local Hushed = {}
 
--- [[ THEME (Deep Grays, Sharp Edges) ]]
 Hushed.Theme = {
-    Background = Color3.fromRGB(18, 18, 22),       -- Main Window
-    Topbar = Color3.fromRGB(22, 22, 26),           -- Top Drag Bar
-    Sidebar = Color3.fromRGB(15, 15, 18),          -- Tab List Background
-    Element = Color3.fromRGB(24, 24, 28),          -- Button/Input Background
-    ElementHover = Color3.fromRGB(32, 32, 38),     -- Hover State
-    Stroke = Color3.fromRGB(45, 45, 50),           -- 1px Borders
-    Accent = Color3.fromRGB(120, 120, 140),        -- Active Tab Indicator
-    TextPrimary = Color3.fromRGB(240, 240, 240),   -- Main Text
-    TextDim = Color3.fromRGB(140, 140, 150)        -- Placeholders / Inactive
+    Background = Color3.fromRGB(18, 18, 22),
+    Topbar = Color3.fromRGB(22, 22, 26),
+    Sidebar = Color3.fromRGB(15, 15, 18),
+    Element = Color3.fromRGB(24, 24, 28),
+    ElementHover = Color3.fromRGB(32, 32, 38),
+    Stroke = Color3.fromRGB(45, 45, 50),
+    Accent = Color3.fromRGB(120, 120, 140),
+    TextPrimary = Color3.fromRGB(240, 240, 240),
+    TextDim = Color3.fromRGB(140, 140, 150)
 }
 
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local CoreGui = game:GetService("CoreGui")
 
--- Clean old UI if it exists
 if CoreGui:FindFirstChild("HushedUI") then
     CoreGui.HushedUI:Destroy()
 end
 
--- Helper for Hover Effects
 local function AddHover(element, normal, hover)
     element.MouseEnter:Connect(function()
         TweenService:Create(element, TweenInfo.new(0.15), {BackgroundColor3 = hover}):Play()
@@ -37,12 +34,10 @@ local function AddHover(element, normal, hover)
     end)
 end
 
--- [[ UI CONSTRUCTOR ]]
 function Hushed:CreateWindow(Config)
     local HushedGui = Instance.new("ScreenGui", CoreGui)
     HushedGui.Name = "HushedUI"
 
-    -- Main Frame
     local Main = Instance.new("Frame", HushedGui)
     Main.Size = UDim2.new(0, 560, 0, 380)
     Main.Position = UDim2.new(0.5, -280, 0.5, -190)
@@ -54,7 +49,6 @@ function Hushed:CreateWindow(Config)
     MainStroke.Color = Hushed.Theme.Stroke
     MainStroke.Thickness = 1
 
-    -- Topbar (Draggable)
     local Topbar = Instance.new("Frame", Main)
     Topbar.Size = UDim2.new(1, 0, 0, 35)
     Topbar.BackgroundColor3 = Hushed.Theme.Topbar
@@ -74,7 +68,6 @@ function Hushed:CreateWindow(Config)
     Title.TextSize = 12
     Title.TextXAlignment = Enum.TextXAlignment.Left
 
-    -- Dragging Logic
     local dragging, dragInput, dragStart, startPos
     Topbar.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -96,7 +89,6 @@ function Hushed:CreateWindow(Config)
         end
     end)
 
-    -- Sidebar
     local Sidebar = Instance.new("Frame", Main)
     Sidebar.Position = UDim2.new(0, 0, 0, 35)
     Sidebar.Size = UDim2.new(0, 140, 1, -35)
@@ -110,13 +102,10 @@ function Hushed:CreateWindow(Config)
     local TabList = Instance.new("UIListLayout", Sidebar)
     TabList.Padding = UDim.new(0, 0)
 
-    -- Tab Container
     local Container = Instance.new("Frame", Main)
     Container.Position = UDim2.new(0, 140, 0, 35)
     Container.Size = UDim2.new(1, -140, 1, -35)
     Container.BackgroundTransparency = 1
-
-    local activeTabLine = nil
 
     return {
         CreateTab = function(self, tabName)
@@ -167,7 +156,6 @@ function Hushed:CreateWindow(Config)
                 Indicator.BackgroundTransparency = 0
             end)
 
-            -- Auto-select first tab
             if #Sidebar:GetChildren() == 2 then 
                 Page.Visible = true
                 TabBtn.TextColor3 = Hushed.Theme.TextPrimary
