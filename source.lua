@@ -1,6 +1,5 @@
 --[[
-    HUSHED V1 - PURE UI FRAMEWORK
-    Focus: Aesthetics, Dragging, Hover States, Square Look
+    HUSHED V1 - SOURCE (FIXED DRAGGING & AESTHETICS)
 ]]
 
 local Hushed = {}
@@ -53,6 +52,7 @@ function Hushed:CreateWindow(Config)
     Topbar.Size = UDim2.new(1, 0, 0, 35)
     Topbar.BackgroundColor3 = Hushed.Theme.Topbar
     Topbar.BorderSizePixel = 0
+    Topbar.Active = true
     
     local TopbarStroke = Instance.new("UIStroke", Topbar)
     TopbarStroke.Color = Hushed.Theme.Stroke
@@ -68,24 +68,35 @@ function Hushed:CreateWindow(Config)
     Title.TextSize = 12
     Title.TextXAlignment = Enum.TextXAlignment.Left
 
-    local dragging, dragInput, dragStart, startPos
+    -- [[ BULLETPROOF DRAGGING LOGIC ]]
+    local dragging = false
+    local dragStart, startPos
+
     Topbar.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
             dragStart = input.Position
             startPos = Main.Position
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+
+            local disconnect
+            disconnect = input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                    disconnect:Disconnect()
+                end
             end)
         end
     end)
-    Topbar.InputChanged:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.MouseMovement then dragInput = input end
-    end)
+
     UIS.InputChanged:Connect(function(input)
-        if input == dragInput and dragging then
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
             local delta = input.Position - dragStart
-            Main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            Main.Position = UDim2.new(
+                startPos.X.Scale,
+                startPos.X.Offset + delta.X,
+                startPos.Y.Scale,
+                startPos.Y.Offset + delta.Y
+            )
         end
     end)
 
